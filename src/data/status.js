@@ -1,6 +1,8 @@
-// This will be "hardcoded" time when I last uploadad an app
-
+// Fecha del último deploy: el letrero de Now cuenta desde aquí
 export const lastShipped = {
-    date: "2026-05-23T00:00:00",
-    project: "Top Cut",
+    date: "2026-12-01T00:00:00",
+    project: "NoteIt",
 }
+
+// La tarjeta flotante junto a la polaroid del hero
+export const learning = "Golang"

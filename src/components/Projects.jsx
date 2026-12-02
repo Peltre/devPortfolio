@@ -1,57 +1,71 @@
 import { useState } from "react"
 import { projects } from "../data/projects"
-import { techColors } from "../utils/techColors"
+import { social } from "../data/socials"
 import ProjectModal from "./ProjectModal"
 import Reveal from "./Reveal"
-import { ArrowRight } from "./Icons"
+import SectionHead from "./SectionHead"
+import Tags, { Pills } from "./Tags"
+import { Spino } from "./Spino"
+import { ArrowUpRight } from "./Icons"
 
 function ProjectCard({ project, onOpen }) {
     return (
-        <article
-            className="card card-tap pcard"
-            role="button"
-            tabIndex={0}
-            aria-label={`Abrir detalles de ${project.title}`}
-            onClick={() => onOpen(project)}
-            onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault()
-                    onOpen(project)
-                }
-            }}
-        >
-            <div className="pcard-img">
-                <img src={project.images[0]} alt={`Captura de ${project.title}`} loading="lazy" />
-                <span className="pcard-peek">Ver proyecto</span>
+        <article className="card" style={{ "--p": project.color }}>
+            <div className="media">
+                <img src={project.cover || project.images[0]} alt="" loading="lazy" />
             </div>
 
-            <div className="pcard-body">
-                <div className="meta">
-                    <span className="role-s">{project.role}</span>
-                    <span>{project.date}</span>
-                </div>
+            <div className="body">
+                <Pills project={project} />
                 <h3>{project.title}</h3>
-                <p>{project.description}</p>
-                {/* Los tags bajan al cuerpo: encima de la imagen competían con
-                    el screenshot y en el de Phlox eran ilegibles. */}
-                <div className="tags">
-                    {project.tags.map((tag) => {
-                        const color = techColors[tag] || "rgba(255,255,255,0.4)"
-                        return (
-                            <span
-                                key={tag}
-                                className="tag"
-                                style={{ color, background: `${color}14`, borderColor: `${color}38` }}
-                            >
-                                {tag}
-                            </span>
-                        )
-                    })}
+                <p className="desc">{project.description}</p>
+                <Tags tags={project.tags} />
+
+                {/* El botón de color sale a la demo. "View details" se estira sobre
+                    toda la tarjeta (.card-open::after), así cualquier click abre la ficha */}
+                <div className="actions">
+                    {project.demo && (
+                        <a className="btn btn-p" href={project.demo} target="_blank" rel="noopener noreferrer">
+                            {project.demoLabel} <ArrowUpRight />
+                        </a>
+                    )}
+                    <button
+                        type="button"
+                        className="link-quiet card-open"
+                        onClick={() => onOpen(project)}
+                        aria-label={`View details about ${project.title}`}
+                    >
+                        View details
+                    </button>
+                    {!project.demo && project.note && <span className="note">{project.note}</span>}
                 </div>
-                <span className="cue">
-                    Open project <ArrowRight width={13} height={13} />
-                </span>
             </div>
+        </article>
+    )
+}
+
+// Cierra la rejilla de dos columnas con un puente a todo lo demás
+function MoreCard() {
+    const { href, Icon } = social("GitHub")
+    return (
+        <article className="card card--more hop">
+            <div className="body">
+                <h3>More of my work</h3>
+                <p className="desc">Everything else I've published lives on GitHub.</p>
+                <div className="actions">
+                    <a
+                        className="ib"
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="More of my work on GitHub"
+                        title="GitHub"
+                    >
+                        <Icon />
+                    </a>
+                </div>
+            </div>
+            <Spino pose="coder" className="spino--coder" label="The mascot, coding on a laptop" />
         </article>
     )
 }
@@ -60,23 +74,22 @@ function Projects() {
     const [selected, setSelected] = useState(null)
 
     return (
-        <section className="section" id="work">
+        <section className="band" id="work">
             <div className="inner">
-                <div className="sec-head">
-                    <div>
-                        <p className="eyebrow" style={{ color: "var(--s-work)" }}>
-                            Projects
-                        </p>
-                        <h2>Things I've built</h2>
-                    </div>
-                </div>
+                <SectionHead label="Projects" color="var(--orange)" title="Things I've built" />
 
-                <div className="proj-grid">
+                <div className="cards">
                     {projects.map((project, i) => (
-                        <Reveal key={project.id} delay={(i % 3) * 90}>
+                        <Reveal key={project.id} delay={(i % 2) * 90} className="slot">
                             <ProjectCard project={project} onOpen={setSelected} />
                         </Reveal>
                     ))}
+                    {/* Con un número impar de proyectos completa la última fila */}
+                    {projects.length % 2 === 1 && (
+                        <Reveal delay={90} className="slot">
+                            <MoreCard />
+                        </Reveal>
+                    )}
                 </div>
             </div>
 

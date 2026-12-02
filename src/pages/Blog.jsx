@@ -1,46 +1,29 @@
-import { useNavigate } from "react-router-dom"
+import LiveGrid from "../components/Livegrid"
+import { Kicker } from "../components/SectionHead"
+import { Spino } from "../components/Spino"
 
+// El blog aún no existe: la mascota lo cuida dormida mientras tanto
 function Blog() {
-    const navigate = useNavigate()
-
     return (
-        <div
-            style={{
-                minHeight: "100vh",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "var(--pad-x)",
-                position: "relative",
-                overflow: "hidden",
-            }}
-        >
-            <div id="bg" aria-hidden="true">
-                <div className="bg-wash w1" />
-                <div className="bg-wash w3" />
-                <div className="bg-veil" />
-                <div className="bg-grain" />
-            </div>
-
-            <div
-                className="card contact"
-                style={{ position: "relative", zIndex: 1, maxWidth: "560px" }}
-            >
-                <p className="eyebrow" style={{ color: "var(--s-talk)" }}>
-                    Coming soon
-                </p>
-                <h2>
-                    Work in <span className="grad">progress</span>
-                </h2>
-                <p>
-                    The blog is being built as we speak. In the meantime, feel free to check out my
-                    projects or get in touch.
-                </p>
-                <button className="btn" onClick={() => navigate("/")} style={{ marginTop: "var(--s2)" }}>
-                    ← Back to portfolio
-                </button>
-            </div>
-        </div>
+        <>
+            <LiveGrid />
+            <main className="page blog">
+                <div className="blog-card">
+                    <Spino pose="sleep" className="spino--big" label="The mascot is asleep until the blog ships" />
+                    <Kicker color="var(--violet)">Coming soon</Kicker>
+                    <h1>
+                        Work in <span className="grad">progress</span>
+                    </h1>
+                    <p>
+                        The blog is being built as we speak. In the meantime, feel free to check out
+                        my projects or get in touch.
+                    </p>
+                    <a href="#/" className="btn btn-quiet">
+                        ← Back to portfolio
+                    </a>
+                </div>
+            </main>
+        </>
     )
 }
 
