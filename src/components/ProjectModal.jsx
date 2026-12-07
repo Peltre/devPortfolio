@@ -1,213 +1,206 @@
-import { useState, useEffect, useCallback } from "react"
-import { FaGithub } from "react-icons/fa6"
-import { X, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react"
-import { techColors } from "../utils/techColors"
+import { useState, useEffect, useCallback, useRef } from "react"
+import { createPortal } from "react-dom"
+import { m, AnimatePresence, useReducedMotion } from "motion/react"
+import { EASE } from "../utils/motion"
+import Tags, { Pills } from "./Tags"
+import { ArrowUpRight, ChevronLeft, ChevronRight, Github, Maximize2, X } from "./Icons"
+
+// dir: 1 avanza, -1 retrocede. La nueva entra desde ese lado y la anterior
+// sale por el contrario; las dos se cruzan apiladas en la misma celda.
+const SLIDE = {
+    enter: (dir) => ({ opacity: 0, x: dir * 28 }),
+    center: { opacity: 1, x: 0 },
+    exit: (dir) => ({ opacity: 0, x: dir * -28 }),
+}
+
+function Shot({ src, alt, dir }) {
+    const reduce = useReducedMotion()
+    return (
+        <AnimatePresence initial={false} custom={dir}>
+            <m.img
+                key={src}
+                src={src}
+                alt={alt}
+                custom={dir}
+                variants={SLIDE}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={reduce ? { duration: 0 } : { duration: 0.45, ease: EASE }}
+            />
+        </AnimatePresence>
+    )
+}
+
+function GalleryNav({ shot, total, onPrev, onNext }) {
+    return (
+        <>
+            <span className="pm-counter">
+                {shot + 1} / {total}
+            </span>
+            <button type="button" className="pm-nav prev" onClick={onPrev} aria-label="Previous image">
+                <ChevronLeft size={16} />
+            </button>
+            <button type="button" className="pm-nav next" onClick={onNext} aria-label="Next image">
+                <ChevronRight size={16} />
+            </button>
+        </>
+    )
+}
 
 function ProjectModal({ project, onClose }) {
-    const [currentImage, setCurrentImage] = useState(0)
+    const [[shot, dir], setShot] = useState([0, 0])
     const [visible, setVisible] = useState(false)
-    const [imgFade, setImgFade] = useState(true)
+    const [zoom, setZoom] = useState(false)
+    const zoomOpener = useRef(null)
+    const wasZoomed = useRef(false)
+    const { images } = project
 
-    // Animate in
+    // Al cerrar la vista completa el foco vuelve a la imagen. En un efecto porque
+    // la ficha sigue inert hasta que se re-renderiza.
+    useEffect(() => {
+        if (!zoom && wasZoomed.current) zoomOpener.current?.focus()
+        wasZoomed.current = zoom
+    }, [zoom])
+
     useEffect(() => {
         requestAnimationFrame(() => setVisible(true))
     }, [])
 
-    // Block scroll
-    useEffect(() => {
-        document.body.style.overflow = "hidden"
-        return () => { document.body.style.overflow = "auto" }
-    }, [])
-
-    // Smooth close
     const handleClose = useCallback(() => {
         setVisible(false)
         setTimeout(onClose, 260)
     }, [onClose])
 
-    // Image change with fade
-    const goTo = useCallback((index) => {
-        setImgFade(false)
-        setTimeout(() => {
-            setCurrentImage(index)
-            setImgFade(true)
-        }, 150)
-    }, [])
+    const next = useCallback(() => setShot(([i]) => [(i + 1) % images.length, 1]), [images.length])
+    const prev = useCallback(
+        () => setShot(([i]) => [(i - 1 + images.length) % images.length, -1]),
+        [images.length]
+    )
+    const goTo = (j) => setShot(([i]) => [j, Math.sign(j - i)])
 
-    const nextImage = useCallback(() =>
-        goTo((currentImage + 1) % project.images.length)
-        , [currentImage, project.images.length, goTo])
-
-    const prevImage = useCallback(() =>
-        goTo((currentImage - 1 + project.images.length) % project.images.length)
-        , [currentImage, project.images.length, goTo])
-
-    // Keyboard inputs
     useEffect(() => {
-        const handleKey = (e) => {
-            if (e.key === "Escape") handleClose()
-            if (e.key === "ArrowRight") nextImage()
-            if (e.key === "ArrowLeft") prevImage()
+        const onKey = (e) => {
+            // Escape cierra primero la vista completa y después la ficha
+            if (e.key === "Escape") zoom ? setZoom(false) : handleClose()
+            if (images.length > 1) {
+                if (e.key === "ArrowRight") next()
+                if (e.key === "ArrowLeft") prev()
+            }
         }
-        window.addEventListener("keydown", handleKey)
-        return () => window.removeEventListener("keydown", handleKey)
-    }, [handleClose, nextImage, prevImage])
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    }, [handleClose, next, prev, images.length, zoom])
 
-    return (
+    // En la vista completa las flechas no la cierran
+    const step = (fn) => (e) => {
+        e.stopPropagation()
+        fn()
+    }
+
+    // En body: ninguna sección (ni su z-index) puede quedar por encima del modal
+    return createPortal(
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-6"
-            style={{
-                background: visible ? "rgba(0,0,0,0.75)" : "rgba(0,0,0,0)",
-                backdropFilter: visible ? "blur(10px)" : "blur(0px)",
-                transition: "background 0.26s ease, backdrop-filter 0.26s ease",
-            }}
+            className={`pm-scrim ${visible ? "on" : ""}`}
             onClick={handleClose}
+            role="dialog"
+            aria-modal="true"
+            aria-label={project.title}
         >
             <div
-                className="relative w-full max-w-3xl border border-white/8 rounded-2xl overflow-hidden shadow-2xl"
-                style={{
-                    background: "#111",
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    minHeight: "420px",
-                    opacity: visible ? 1 : 0,
-                    transform: visible ? "translateY(0) scale(1)" : "translateY(20px) scale(0.97)",
-                    transition: "opacity 0.26s ease, transform 0.26s ease",
-                }}
-                onClick={e => e.stopPropagation()}
+                className="pm-sheet"
+                style={{ "--p": project.color }}
+                onClick={(e) => e.stopPropagation()}
+                inert={zoom}
             >
-                {/* Close */}
-                <button
-                    onClick={handleClose}
-                    className="cursor-pointer absolute top-3.5 right-3.5 z-20 w-7 h-7 rounded-full border border-white/10 bg-black/70 flex items-center justify-center text-white/40 hover:text-white hover:border-white/25 transition-all"
-                >
-                    <X size={12} />
+                <button type="button" className="pm-close" onClick={handleClose} aria-label="Close">
+                    <X size={15} />
                 </button>
 
-                {/* Left side - image */}
-                <div className="relative overflow-hidden bg-black">
-                    <img
-                        src={project.images[currentImage]}
-                        alt={`${project.title} ${currentImage + 1}`}
-                        className="w-full h-full object-cover"
-                        style={{
-                            opacity: imgFade ? 1 : 0,
-                            transition: "opacity 0.15s ease",
-                        }}
-                    />
+                <div className="pm-shot">
+                    <button
+                        type="button"
+                        className="pm-zoom-open"
+                        ref={zoomOpener}
+                        onClick={() => setZoom(true)}
+                        aria-label="View image full size"
+                    >
+                        <Shot src={images[shot]} alt={`${project.title} screenshot ${shot + 1}`} dir={dir} />
+                        <span className="pm-expand" aria-hidden="true">
+                            <Maximize2 size={14} />
+                        </span>
+                    </button>
 
-                    {/* Arrows */}
-                    {project.images.length > 1 && (
+                    {images.length > 1 && (
                         <>
-                            <button
-                                onClick={prevImage}
-                                className="cursor-pointer absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full border border-white/10 bg-black/60 flex items-center justify-center text-white/50 hover:text-white hover:border-white/25 transition-all"
-                            >
-                                <ChevronLeft size={13} />
-                            </button>
-                            <button
-                                onClick={nextImage}
-                                className="cursor-pointer absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full border border-white/10 bg-black/60 flex items-center justify-center text-white/50 hover:text-white hover:border-white/25 transition-all"
-                            >
-                                <ChevronRight size={13} />
-                            </button>
+                            <GalleryNav shot={shot} total={images.length} onPrev={prev} onNext={next} />
+                            <div className="pm-dots">
+                                {images.map((_, i) => (
+                                    <button
+                                        type="button"
+                                        key={i}
+                                        className={i === shot ? "on" : ""}
+                                        onClick={() => goTo(i)}
+                                        aria-label={`Image ${i + 1}`}
+                                    />
+                                ))}
+                            </div>
                         </>
                     )}
-
-                    {/* Image index indicators */}
-                    {project.images.length > 1 && (
-                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-                            {project.images.map((_, i) => (
-                                <button
-                                    key={i}
-                                    onClick={() => goTo(i)}
-                                    className="rounded-full transition-all duration-200"
-                                    style={{
-                                        width: i === currentImage ? "16px" : "4px",
-                                        height: "4px",
-                                        background: i === currentImage ? "#34d399" : "rgba(255,255,255,0.25)",
-                                    }}
-                                />
-                            ))}
-                        </div>
-                    )}
                 </div>
 
-                {/* Right side - info */}
-                <div className="flex flex-col justify-center gap-4 p-8 overflow-y-auto">
-
-                    {/* Header */}
+                <div className="pm-body">
                     <div>
-                        <p className="font-mono text-xs uppercase tracking-widest text-emerald-400 mb-1">
-                            {project.role}
-                        </p>
-                        <h2 className="text-2xl font-bold italic text-white/90">{project.title}</h2>
-                        <p className="font-mono text-xs text-white/20 mt-1">{project.date}</p>
+                        <Pills project={project} extra={[project.role]} />
+                        <h2 className="pm-title">{project.title}</h2>
                     </div>
 
-                    <hr className="border-t border-white/6" />
+                    <p className="pm-desc">{project.longDescription}</p>
 
-                    {/* Description */}
-                    <p className="text-sm text-white/40 leading-relaxed">{project.longDescription}</p>
-
-                    {/* Tags */}
                     <div>
-                        <p className="font-mono text-[11px] uppercase tracking-widest text-white/20 mb-2">
-                            Stack
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                            {project.tags.map(tag => {
-                                const color = techColors[tag] || "rgba(255,255,255,0.4)"
-                                return (
-                                    <span
-                                        key={tag}
-                                        className="text-xs font-mono px-2 py-0.5 rounded-full border"
-                                        style={{
-                                            color,
-                                            background: `${color}12`,
-                                            borderColor: `${color}30`,
-                                        }}
-                                    >
-                                        {tag}
-                                    </span>
-                                )
-                            })}
-                        </div>
+                        <p className="pm-label">Stack</p>
+                        <Tags tags={project.tags} />
                     </div>
 
-                    {/* Links - only if they exist within the project */}
-                    {(project.github || project.demo) && (
-                        <div>
-                            <p className="font-mono text-[11px] uppercase tracking-widest text-white/20 mb-2">
-                                Links
-                            </p>
-                            <div className="flex gap-2">
-                                {project.github && (
-                                    <a
-                                        href={project.github}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border border-white/10 text-white/40 hover:text-white/80 hover:border-white/25 transition-all"
-                                    >
-                                        <FaGithub size={12} /> GitHub
-                                    </a>
-                                )}
-                                {project.demo && (
-                                    <a
-                                        href={project.demo}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border border-emerald-400/25 text-emerald-400 bg-emerald-400/6 hover:bg-emerald-400/12 transition-all"
-                                    >
-                                        <ExternalLink size={12} /> Demo
-                                    </a>
-                                )}
-                            </div>
-                        </div>
-                    )}
+                    <div className="pm-links">
+                        {project.demo && (
+                            <a className="btn btn-p" href={project.demo} target="_blank" rel="noopener noreferrer">
+                                {project.demoLabel} <ArrowUpRight />
+                            </a>
+                        )}
+                        {project.github && (
+                            <a className="btn btn-quiet" href={project.github} target="_blank" rel="noopener noreferrer">
+                                <Github /> Source code
+                            </a>
+                        )}
+                        {!project.demo && !project.github && project.note && (
+                            <span className="note">{project.note}</span>
+                        )}
+                    </div>
                 </div>
             </div>
-        </div>
+
+            {/* Vista completa: fuera de .pm-sheet, cuyo transform atraparía el
+                position: fixed. Cualquier click que no sea en las flechas la cierra. */}
+            {zoom && (
+                <div
+                    className="pm-zoom"
+                    onClick={(e) => {
+                        e.stopPropagation()
+                        setZoom(false)
+                    }}
+                >
+                    <Shot src={images[shot]} alt={`${project.title} screenshot ${shot + 1}, full size`} dir={dir} />
+                    <button type="button" className="pm-close" aria-label="Close full size view" autoFocus>
+                        <X size={15} />
+                    </button>
+                    {images.length > 1 && (
+                        <GalleryNav shot={shot} total={images.length} onPrev={step(prev)} onNext={step(next)} />
+                    )}
+                </div>
+            )}
+        </div>,
+        document.body
     )
 }
 

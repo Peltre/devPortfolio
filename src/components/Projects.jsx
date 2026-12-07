@@ -1,88 +1,99 @@
-import { projects } from "../data/projects"
-import ProjectModal from "./ProjectModal"
 import { useState } from "react"
-import { techColors } from "../utils/techColors"
+import { projects } from "../data/projects"
+import { social } from "../data/socials"
+import ProjectModal from "./ProjectModal"
+import Reveal from "./Reveal"
+import SectionHead from "./SectionHead"
+import Tags, { Pills } from "./Tags"
+import { Spino } from "./Spino"
+import { ArrowUpRight } from "./Icons"
 
-function ProjectCard({ project, onClick }) {
-
+function ProjectCard({ project, onOpen }) {
     return (
-        <div
-            onClick={onClick}
-            className="group relative flex flex-col rounded-2xl border border-white/8 bg-white/2 overflow-hidden hover:border-emerald-400/30 transition-all duration-300 hover:cursor-pointer">
-            {/* Image part */}
-            <div className="relative h-56 overflow-hidden">
-                <img
-                    src={project.images[0]}
-                    alt={project.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                {/* Overlay over img */}
-                <div className="absolute inset-0 bg-linear-to-t from-gray-950 via-gray-950/20 to-transparent" />
+        <article className="card" style={{ "--p": project.color }}>
+            <div className="media">
+                <img src={project.cover || project.images[0]} alt="" loading="lazy" />
+            </div>
 
-                {/* Tags over img */}
-                <div className="absolute bottom-3 left-3 flex gap-2 flex-wrap">
-                    {project.tags.map(tag => {
-                        const color = techColors[tag] || "rgba(255,255,255,0.4)"
-                        return (
-                            <span
-                                key={tag}
-                                className="text-xs font-mono px-2 py-0.5 rounded-full border"
-                                style={{
-                                    color,
-                                    background: `${color}12`,
-                                    borderColor: `${color}30`,
-                                }}
-                            >
-                                {tag}
-                            </span>
-                        )
-                    })}
+            <div className="body">
+                <Pills project={project} />
+                <h3>{project.title}</h3>
+                <p className="desc">{project.description}</p>
+                <Tags tags={project.tags} />
+
+                {/* El botón de color sale a la demo. "View details" se estira sobre
+                    toda la tarjeta (.card-open::after), así cualquier click abre la ficha */}
+                <div className="actions">
+                    {project.demo && (
+                        <a className="btn btn-p" href={project.demo} target="_blank" rel="noopener noreferrer">
+                            {project.demoLabel} <ArrowUpRight />
+                        </a>
+                    )}
+                    <button
+                        type="button"
+                        className="link-quiet card-open"
+                        onClick={() => onOpen(project)}
+                        aria-label={`View details about ${project.title}`}
+                    >
+                        View details
+                    </button>
+                    {!project.demo && project.note && <span className="note">{project.note}</span>}
                 </div>
             </div>
-            {/* Basic project info part */}
-            <div className="flex flex-col gap-2 p-5 bg-black/70">
-                <div className="flex items-center justify-between">
-                    <h3 className="text-white/90 font-medium text-lg">{project.title}</h3>
-                    <span className="text-xs text-white/25 font-mono">{project.date}</span>
-                </div>
-                {/* role */}
-                <p className="text-xs text-emerald-400/70 tracking-widest uppercase font-mono">{project.role}</p>
-                {/* description */}
-                <p className="text-sm text-white/40 leading-relaxed">{project.description}</p>
-            </div>
-        </div>
+        </article>
     )
+}
 
+// Cierra la rejilla de dos columnas con un puente a todo lo demás
+function MoreCard() {
+    const { href, Icon } = social("GitHub")
+    return (
+        <article className="card card--more hop">
+            <div className="body">
+                <h3>More of my work</h3>
+                <p className="desc">Everything else I've published lives on GitHub.</p>
+                <div className="actions">
+                    <a
+                        className="ib"
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="More of my work on GitHub"
+                        title="GitHub"
+                    >
+                        <Icon />
+                    </a>
+                </div>
+            </div>
+            <Spino pose="coder" className="spino--coder" label="The mascot, coding on a laptop" />
+        </article>
+    )
 }
 
 function Projects() {
-    const [selectedProject, setSelectedProject] = useState(null)
+    const [selected, setSelected] = useState(null)
 
     return (
-        <section id="proyectos" className="px-8 md:px-20 py-10">
-            {/* Header */}
-            <div className="mb-12">
-                <p className="text-xs tracking-widest uppercase text-white/20 font-mono mb-2"> 02 / Projects</p>
-                <h2 className="text-3xl font-light text-white/90">Things I've built</h2>
-            </div>
-            {/* Card grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {projects.map(project => (
-                    <ProjectCard
-                        key={project.id}
-                        project={project}
-                        onClick={() => setSelectedProject(project)}
-                    />
-                ))}
+        <section className="band" id="work">
+            <div className="inner">
+                <SectionHead label="Projects" color="var(--orange)" title="Things I've built" />
+
+                <div className="cards">
+                    {projects.map((project, i) => (
+                        <Reveal key={project.id} delay={(i % 2) * 90} className="slot">
+                            <ProjectCard project={project} onOpen={setSelected} />
+                        </Reveal>
+                    ))}
+                    {/* Con un número impar de proyectos completa la última fila */}
+                    {projects.length % 2 === 1 && (
+                        <Reveal delay={90} className="slot">
+                            <MoreCard />
+                        </Reveal>
+                    )}
+                </div>
             </div>
 
-            {/* Project info modal */}
-            {selectedProject && (
-                <ProjectModal
-                    project={selectedProject}
-                    onClose={() => setSelectedProject(null)}
-                />
-            )}
+            {selected && <ProjectModal project={selected} onClose={() => setSelected(null)} />}
         </section>
     )
 }

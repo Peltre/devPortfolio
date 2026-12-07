@@ -1,85 +1,99 @@
-import { Link } from "react-router-dom"
 import { useState, useEffect } from "react"
+import { Spino } from "./Spino"
+import { scrollToId } from "../utils/scrollTo"
+
+const LINKS = [
+    { label: "Now", id: "now" },
+    { label: "Projects", id: "work" },
+    { label: "Experience", id: "experience" },
+    { label: "Contact", id: "talk" },
+]
 
 function Navbar() {
-    const [activeSection, setActiveSection] = useState('sobre-mi')
+    const [active, setActive] = useState("top")
+    const [open, setOpen] = useState(false)
+    const [scrolled, setScrolled] = useState(false)
 
+    // Sección activa. rootMargin en vez de threshold: así solo se marca la
+    // sección que cruza el centro del viewport, y no dos a la vez.
     useEffect(() => {
-        const sections = ['sobre-mi', 'habilidades', 'proyectos']
-
         const observer = new IntersectionObserver(
             (entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        setActiveSection(entry.target.id)
-                    }
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) setActive(entry.target.id)
                 })
             },
-            { threshold: 0.3 }
+            { rootMargin: "-45% 0px -45% 0px" }
         )
-        sections.forEach(id => {
+        ;["top", ...LINKS.map((l) => l.id)].forEach((id) => {
             const el = document.getElementById(id)
             if (el) observer.observe(el)
         })
-
         return () => observer.disconnect()
     }, [])
 
-    const handleScroll = (e, id) => {
-        e.preventDefault()
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-        setActiveSection(id)
+    useEffect(() => {
+        const onScroll = () => setScrolled(document.documentElement.scrollTop > 24)
+        window.addEventListener("scroll", onScroll, { passive: true })
+        onScroll()
+        return () => window.removeEventListener("scroll", onScroll)
+    }, [])
+
+    const go = (e, id) => {
+        scrollToId(e, id)
+        setActive(id)
+        setOpen(false)
     }
 
     return (
-        <nav
-            className="sticky top-0 z-50 flex items-center justify-between px-8 h-16 bg-neutral-950/80 backdrop-blur-md border-b border-white/8"
-            style={{
-                background: "rgba(5,5,5,1)",      // era rgba(3,7,18,0.9) — más cálido
-                borderColor: "rgba(255,255,255,0.06)",   // era verde, ahora neutro
-                boxShadow: "0 1px 30px rgba(0,0,0,0.4)"
-            }}
-        >
-            <a
-                className="text-sm tracking-widest text-neutral-100"
-            >
-                Pedro<span className="text-emerald-400">.</span>dev
-            </a>
-            <div className="flex items-center gap-8">
-                {[
-                    { label: 'About me', id: 'sobre-mi' },
-                    { label: 'Skills', id: 'habilidades' },
-                    { label: 'Projects', id: 'proyectos' },
-                ].map(({ label, id }) => {
-                    const isActive = activeSection === id
-                    return (
+        <nav className="nav" data-scrolled={scrolled} aria-label="Main">
+            <div className="inner">
+                {/* Solo la mascota: el nombre ya está en grande en el hero */}
+                <a
+                    href="#top"
+                    className="brand hop"
+                    onClick={(e) => go(e, "top")}
+                    aria-label="Pedro Sotelo, back to top"
+                >
+                    <Spino className="spino--nav" />
+                </a>
+
+                <div className="navlinks" data-open={open}>
+                    {LINKS.map(({ label, id }) => (
                         <a
                             key={id}
                             href={`#${id}`}
-                            onClick={e => handleScroll(e, id)}
-                            className="text-xs tracking-widest uppercase transition-colors duration-200"
-                            style={{
-                                color: isActive ? "#34d399" : "rgba(255,255,255,0.4)"
-                            }}
+                            aria-current={active === id}
+                            onClick={(e) => go(e, id)}
                         >
                             {label}
                         </a>
-                    )
-                })}
+                    ))}
+                    {/* Solo en el menú móvil; en escritorio el Blog va a la derecha */}
+                    <a href="#/blog" className="nav-blog-m">
+                        Blog
+                    </a>
+                </div>
 
-                <a
-                    href="/blog"
-                    className="text-xs tracking-widest uppercase text-neutral-100 px-4 py-1.5 rounded border border-white/15 bg-white/5 hover:bg-white/10 transition-colors duration-200"
-                    style={{
-                        color: "#34d399",
-                        borderColor: "rgba(52,211,153,0.3)",
-                        background: "rgba(52,211,153,0.06)"
-                    }}
-                >
-                    Blog
-                </a>
+                <div className="nav-side">
+                    <a href="#/blog" className="nav-blog">
+                        Blog
+                    </a>
+                    <a href="#talk" className="btn btn-sm btn-primary nav-cta" onClick={(e) => go(e, "talk")}>
+                        Let's talk
+                    </a>
+                    <button
+                        className="burger"
+                        type="button"
+                        aria-label={open ? "Close menu" : "Open menu"}
+                        aria-expanded={open}
+                        onClick={() => setOpen((o) => !o)}
+                    >
+                        <span />
+                    </button>
+                </div>
             </div>
-        </nav >
+        </nav>
     )
 }
 

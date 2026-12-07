@@ -1,17 +1,17 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { HashRouter, Routes, Route } from 'react-router-dom'
-import './index.css'
-import App from './App.jsx'
-import Blog from './src/pages/Blog.jsx'
+import { StrictMode } from "react"
+import { createRoot } from "react-dom/client"
+import { LazyMotion, MotionConfig, domAnimation } from "motion/react"
+import "./index.css"
+import App from "./App.jsx"
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <HashRouter>
-      <Routes>
-        <Route path="/" element={<App />} />
-        <Route path="/blog" element={<Blog />} />
-      </Routes>
-    </HashRouter>
-  </StrictMode>
+// Un solo LazyMotion para todo el sitio; reducedMotion "user" apaga los
+// desplazamientos de motion con prefers-reduced-motion
+createRoot(document.getElementById("root")).render(
+    <StrictMode>
+        <MotionConfig reducedMotion="user">
+            <LazyMotion features={domAnimation} strict>
+                <App />
+            </LazyMotion>
+        </MotionConfig>
+    </StrictMode>
 )
