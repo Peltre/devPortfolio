@@ -1,5 +1,20 @@
-<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <rect width="64" height="64" rx="12" fill="#0a0a0a"/>
-  <text x="10" y="48" font-family="Georgia, serif" font-size="48" font-weight="700" fill="white">P</text>
-  <circle cx="50" cy="46" r="5" fill="#34d399"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <!-- Los colores del sol del hero (--sun) -->
+    <linearGradient id="sun" x1="0" y1="5" x2="0" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fcd34d"/>
+      <stop offset=".38" stop-color="#fb923c"/>
+      <stop offset=".68" stop-color="#f472b6"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <!-- Franjas en unidades pares: a 16px caen justo en la rejilla de píxeles -->
+    <mask id="stripes">
+      <rect width="32" height="32" fill="#fff"/>
+      <rect y="18" width="32" height="2"/>
+      <rect y="22" width="32" height="2"/>
+      <rect y="26" width="32" height="6"/>
+    </mask>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="#0a0b10"/>
+  <circle cx="16" cy="17" r="12" fill="url(#sun)" mask="url(#stripes)"/>
 </svg>
